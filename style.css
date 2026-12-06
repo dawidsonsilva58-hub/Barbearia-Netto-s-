@@ -409,3 +409,20 @@ a {
     order: -1;
   }
 }
+/* Deixa endereço e telefone na mesma linha */
+.footer-contato {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap; /* no PC fica na mesma linha, no celular desce bonitinho */
+}
+
+.footer-contato span,
+.footer-contato p,
+.footer-contato a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap; /* ISSO AQUI impede de quebrar no meio */
+}
