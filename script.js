@@ -44,6 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const openButtons = document.querySelectorAll(".open-booking-btn");
   const closeButton = document.getElementById("closeBookingModal");
   const bookingForm = document.getElementById("bookingForm");
+  const barberSelect = document.getElementById("barberSelect");
   const bookingDateInput = document.getElementById("bookingDate");
   const timeSlotsGrid = document.getElementById("timeSlotsGrid");
   const selectedTimeInput = document.getElementById("selectedTime");
@@ -54,6 +55,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const newBookingBtn = document.getElementById("newBookingBtn");
 
   const WHATSAPP_BARBEIRO = "5511941860389";
+
+  const BARBER_NAMES = {
+    netto: "Netto",
+    Ruan: "Ruan",
+    barbeiro3: "Barbeiro 3"
+  };
 
   function getDefaultValidDate() {
     const today = new Date();
@@ -74,13 +81,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${cY}-${cM}-${cD}`;
   }
 
-  async function renderTimeSlots(dateStr) {
+  async function renderTimeSlots(dateStr, barberId) {
     if (!timeSlotsGrid) return;
     timeSlotsGrid.innerHTML = "";
     selectedTimeInput.value = "";
     dateNotice.textContent = "Carregando horários...";
 
-    if (!dateStr) return;
+    if (!dateStr || !barberId) return;
 
     const [year, month, day] = dateStr.split("-").map(Number);
     const selectedDate = new Date(year, month - 1, day);
@@ -101,7 +108,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const bookedTimes = new Set();
     try {
-      const snapshot = await db.collection("agendamentos").where("date", "==", dateStr).get();
+      const snapshot = await db.collection("agendamentos")
+        .where("date", "==", dateStr)
+        .where("barber", "==", barberId)
+        .get();
       snapshot.forEach(doc => bookedTimes.add(doc.data().time));
       dateNotice.textContent = "";
     } catch (error) {
@@ -149,8 +159,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (bookingDateInput && !bookingDateInput.value) {
       bookingDateInput.value = getDefaultValidDate();
     }
-    if (bookingDateInput) {
-      renderTimeSlots(bookingDateInput.value);
+    if (bookingDateInput && barberSelect) {
+      renderTimeSlots(bookingDateInput.value, barberSelect.value);
     }
     modal.classList.add("active");
     modal.setAttribute("aria-hidden", "false");
@@ -178,7 +188,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (bookingDateInput) {
     bookingDateInput.addEventListener("change", (e) => {
-      renderTimeSlots(e.target.value);
+      renderTimeSlots(e.target.value, barberSelect.value);
+    });
+  }
+
+  if (barberSelect) {
+    barberSelect.addEventListener("change", (e) => {
+      renderTimeSlots(bookingDateInput.value, e.target.value);
     });
   }
 
@@ -189,6 +205,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const name = document.getElementById("clientName").value.trim();
       const phone = document.getElementById("clientPhone").value.trim();
       const service = document.getElementById("serviceSelect").value;
+      const barber = barberSelect.value;
       const date = bookingDateInput.value;
       const time = selectedTimeInput.value;
 
@@ -202,7 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
       submitBtn.textContent = "Salvando horário...";
 
       try {
-        const docId = `${date}_${time.replace(":", "-")}`;
+        const docId = `${barber}_${date}_${time.replace(":", "-")}`;
         const docRef = db.collection("agendamentos").doc(docId);
 
         await db.runTransaction(async (transaction) => {
@@ -214,6 +231,7 @@ document.addEventListener("DOMContentLoaded", () => {
             name,
             phone,
             service,
+            barber,
             date,
             time,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -222,9 +240,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const [y, m, d] = date.split("-");
         const formattedDate = `${d}/${m}/${y}`;
+        const barberName = BARBER_NAMES[barber] || barber;
 
         const waMessage = encodeURIComponent(
           `Olá! Acabei de agendar pelo site da *Barbearia Netto's*:\n\n` +
+          `• *Barbeiro:* ${barberName}\n` +
           `• *Nome:* ${name}\n` +
           `• *Telefone:* ${phone}\n` +
           `• *Serviço:* ${service}\n` +
@@ -237,6 +257,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (successDetails) {
           successDetails.innerHTML = `
+            <strong>Barbeiro:</strong> ${barberName}<br/>
             <strong>Cliente:</strong> ${name}<br/>
             <strong>Serviço:</strong> ${service}<br/>
             <strong>Data e Hora:</strong> ${formattedDate} às ${time}<br/><br/>
@@ -254,7 +275,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (err) {
         if (err.message === "HORARIO_OCUPADO") {
           dateNotice.textContent = "Alguém acabou de reservar esse horário! Escolha outro.";
-          renderTimeSlots(date);
+          renderTimeSlots(date, barber);
         } else {
           dateNotice.textContent = "Erro ao agendar. Verifique sua conexão e tente novamente.";
         }
@@ -271,9 +292,9 @@ document.addEventListener("DOMContentLoaded", () => {
         bookingForm.reset();
         bookingForm.style.display = "flex";
       }
-      if (bookingDateInput) {
+      if (bookingDateInput && barberSelect) {
         bookingDateInput.value = getDefaultValidDate();
-        renderTimeSlots(bookingDateInput.value);
+        renderTimeSlots(bookingDateInput.value, barberSelect.value);
       }
       if (bookingSuccess) bookingSuccess.style.display = "none";
     });

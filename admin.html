@@ -10,8 +10,8 @@
     .admin-container { max-width: 800px; margin: 40px auto; padding: 0 20px; }
     .admin-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; }
     .admin-header h1 { font-family: var(--font-heading); text-transform: uppercase; font-size: 2rem; }
-    .admin-filter { display: flex; align-items: center; gap: 10px; }
-    .admin-filter input { background: var(--bg-card); border: 1px solid var(--border-color); color: #fff; padding: 10px 14px; border-radius: 4px; font-family: var(--font-sans); }
+    .admin-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .admin-filter input, .admin-filter select { background: var(--bg-card); border: 1px solid var(--border-color); color: #fff; padding: 10px 14px; border-radius: 4px; font-family: var(--font-sans); }
     .admin-filter input::-webkit-calendar-picker-indicator { filter: invert(1); }
     .booking-list { display: flex; flex-direction: column; gap: 14px; }
     .booking-item { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-gold); border-radius: 6px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
@@ -40,6 +40,13 @@
         <h1>Horários Marcados</h1>
       </div>
       <div class="admin-filter">
+        <label for="filterBarber">Barbeiro:</label>
+        <select id="filterBarber">
+          <option value="netto">Netto</option>
+          <option value="Ruan">Ruan</option>
+          <option value="barbeiro3">Barbeiro 3</option>
+        </select>
+
         <label for="filterDate">Data:</label>
         <input type="date" id="filterDate" />
       </div>
@@ -76,6 +83,7 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
 
+    const filterBarber = document.getElementById("filterBarber");
     const filterDate = document.getElementById("filterDate");
     const bookingList = document.getElementById("bookingList");
 
@@ -84,12 +92,13 @@
 
     let unsubscribe = null;
 
-    function watchBookings(dateStr) {
+    function watchBookings(dateStr, barberId) {
       if (unsubscribe) unsubscribe();
       bookingList.innerHTML = '<div class="empty-msg">Carregando...</div>';
 
       unsubscribe = db.collection("agendamentos")
         .where("date", "==", dateStr)
+        .where("barber", "==", barberId)
         .onSnapshot(snapshot => {
           if (snapshot.empty) {
             bookingList.innerHTML = '<div class="empty-msg">Nenhum horário marcado para esta data.</div>';
@@ -129,8 +138,10 @@
         });
     }
 
-    filterDate.addEventListener("change", () => watchBookings(filterDate.value));
-    watchBookings(filterDate.value);
+    filterDate.addEventListener("change", () => watchBookings(filterDate.value, filterBarber.value));
+    filterBarber.addEventListener("change", () => watchBookings(filterDate.value, filterBarber.value));
+    
+    watchBookings(filterDate.value, filterBarber.value);
   </script>
 </body>
 </html>
