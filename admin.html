@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda do Barbeiro | Barbearia Netto’s</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .admin-container { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; }
+    .admin-header h1 { font-family: var(--font-heading); text-transform: uppercase; font-size: 2rem; }
+    .admin-filter { display: flex; align-items: center; gap: 10px; }
+    .admin-filter input { background: var(--bg-card); border: 1px solid var(--border-color); color: #fff; padding: 10px 14px; border-radius: 4px; font-family: var(--font-sans); }
+    .admin-filter input::-webkit-calendar-picker-indicator { filter: invert(1); }
+    .booking-list { display: flex; flex-direction: column; gap: 14px; }
+    .booking-item { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-gold); border-radius: 6px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .booking-time { font-family: var(--font-heading); font-size: 1.5rem; color: var(--accent-gold); font-weight: 700; min-width: 75px; }
+    .booking-details { flex: 1; }
+    .booking-details h3 { font-size: 1.05rem; margin-bottom: 4px; }
+    .booking-details p { font-size: 0.88rem; color: var(--text-muted); }
+    .booking-actions { display: flex; gap: 8px; }
+    .btn-danger { background: #3a1818; color: #ff6b6b; border: 1px solid #5c2626; padding: 8px 14px; border-radius: 4px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .btn-danger:hover { background: #5c2626; color: #fff; }
+    .empty-msg { text-align: center; color: var(--text-muted); padding: 40px 20px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color); }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="index.html" class="logo">BARBEARIA <span>NETTO’S</span> — PAINEL</a>
+      <a href="index.html" class="btn btn-outline">Ver Site</a>
+    </div>
+  </header>
+
+  <main class="admin-container">
+    <div class="admin-header">
+      <div>
+        <span class="section-subtitle">Controle Interno</span>
+        <h1>Horários Marcados</h1>
+      </div>
+      <div class="admin-filter">
+        <label for="filterDate">Data:</label>
+        <input type="date" id="filterDate" />
+      </div>
+    </div>
+
+    <div id="bookingList" class="booking-list">
+      <div class="empty-msg">Carregando agendamentos...</div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    const SENHA_ADMIN = "nettos2026";
+    if (sessionStorage.getItem("admin_auth") !== "ok") {
+      const digitada = prompt("Digite a senha do barbeiro para acessar a agenda:");
+      if (digitada !== SENHA_ADMIN) {
+        alert("Senha incorreta!");
+        window.location.href = "index.html";
+      } else {
+        sessionStorage.setItem("admin_auth", "ok");
+      }
+    }
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDCwYfhvZhn74e14h4dRNI8bbcoOtddq48",
+      authDomain: "barbearia-nettos.firebaseapp.com",
+      projectId: "barbearia-nettos",
+      storageBucket: "barbearia-nettos.firebasestorage.app",
+      messagingSenderId: "167622283344",
+      appId: "1:167622283344:web:004555981719dd26d44155"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const filterDate = document.getElementById("filterDate");
+    const bookingList = document.getElementById("bookingList");
+
+    const today = new Date();
+    filterDate.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+    let unsubscribe = null;
+
+    function watchBookings(dateStr) {
+      if (unsubscribe) unsubscribe();
+      bookingList.innerHTML = '<div class="empty-msg">Carregando...</div>';
+
+      unsubscribe = db.collection("agendamentos")
+        .where("date", "==", dateStr)
+        .onSnapshot(snapshot => {
+          if (snapshot.empty) {
+            bookingList.innerHTML = '<div class="empty-msg">Nenhum horário marcado para esta data.</div>';
+            return;
+          }
+
+          const items = [];
+          snapshot.forEach(doc => items.push({ id: doc.id, ...doc.data() }));
+          items.sort((a, b) => a.time.localeCompare(b.time));
+
+          bookingList.innerHTML = "";
+          items.forEach(item => {
+            const cleanPhone = item.phone.replace(/\D/g, "");
+            const card = document.createElement("div");
+            card.className = "booking-item";
+            card.innerHTML = `
+              <div class="booking-time">${item.time}</div>
+              <div class="booking-details">
+                <h3>${item.name}</h3>
+                <p>${item.service} • Tel: ${item.phone}</p>
+              </div>
+              <div class="booking-actions">
+                <a href="https://wa.me/55${cleanPhone}" target="_blank" class="btn btn-primary">WhatsApp</a>
+                <button type="button" class="btn-danger" data-id="${item.id}">Cancelar</button>
+              </div>
+            `;
+            bookingList.appendChild(card);
+          });
+
+          document.querySelectorAll(".btn-danger").forEach(btn => {
+            btn.addEventListener("click", async () => {
+              if (confirm("Deseja cancelar este agendamento e liberar o horário no site?")) {
+                await db.collection("agendamentos").doc(btn.dataset.id).delete();
+              }
+            });
+          });
+        });
+    }
+
+    filterDate.addEventListener("change", () => watchBookings(filterDate.value));
+    watchBookings(filterDate.value);
+  </script>
+</body>
+</html>

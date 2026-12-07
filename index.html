@@ -39,9 +39,9 @@ BARBEARIA NETTO’S
        <a href="#contato">Contato</a>
       </nav>
 
-      <a href="https://wa.me/5511941860389?text=Olá!%20Gostaria%20de%20agendar%20um%20horário%20na%20Barbearia%20Nettos." target="_blank" class="btn btn-primary">
+      <button type="button" class="btn btn-primary open-booking-btn">
         <i data-lucide="calendar"></i> Agendar Horário
-      </a>
+      </button>
     </div>
   </header>
 
@@ -53,7 +53,7 @@ BARBEARIA NETTO’S
         <h1>O melhor corte, a barba perfeita e um ambiente de respeito.</h1>
         <p>Cuidar do seu visual é um ritual. Na Barbearia Nettos, unimos técnicas clássicas de barbearia com as tendências contemporâneas em um espaço exclusivo para você.</p>
         <div class="hero-buttons">
-          <a href="https://wa.me/5511941860389?text=Olá!%20Gostaria%20de%20agendar%20um%20horário." target="_blank" class="btn btn-primary">Agendar pelo WhatsApp</a>
+          <button type="button" class="btn btn-primary open-booking-btn">Agendar Horário</button>
           <a href="#servicos" class="btn btn-outline">Ver Serviços</a>
         </div>
       </div>
@@ -182,7 +182,73 @@ BARBEARIA NETTO’S
     </div>
   </footer>
 
-  <!-- Scripts -->
+ <!-- Modal de Agendamento -->
+  <div id="bookingModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <span class="section-subtitle">Agendamento Online</span>
+          <h2>Marcar Horário</h2>
+        </div>
+        <button type="button" id="closeBookingModal" class="modal-close" aria-label="Fechar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <form id="bookingForm" class="booking-form">
+        <div class="form-group">
+          <label for="clientName">Seu Nome</label>
+          <input type="text" id="clientName" placeholder="Ex: João Silva" required />
+        </div>
+
+        <div class="form-group">
+          <label for="clientPhone">Seu WhatsApp</label>
+          <input type="tel" id="clientPhone" placeholder="(11) 99999-9999" required />
+        </div>
+
+        <div class="form-group">
+          <label for="serviceSelect">Serviço Desejado</label>
+          <select id="serviceSelect" required>
+            <option value="Corte Clássico / Moderno - R$ 50,00">Corte Clássico / Moderno — R$ 50,00</option>
+            <option value="Barba Completa - R$ 45,00">Barba Completa — R$ 45,00</option>
+            <option value="Combo Nettos (Corte + Barba) - R$ 85,00">Combo Nettos (Corte + Barba) — R$ 85,00</option>
+            <option value="Pézinho / Acabamento - R$ 25,00">Pézinho / Acabamento — R$ 25,00</option>
+            <option value="Sobrancelha na Navalha - R$ 20,00">Sobrancelha na Navalha — R$ 20,00</option>
+            <option value="Tratamento / Hidratação Capilar - R$ 40,00">Tratamento / Hidratação Capilar — R$ 40,00</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="bookingDate">Data</label>
+          <input type="date" id="bookingDate" required />
+        </div>
+
+        <div class="form-group">
+          <label>Horários Disponíveis</label>
+          <div id="timeSlotsGrid" class="time-slots-grid"></div>
+          <input type="hidden" id="selectedTime" required />
+          <small id="dateNotice" class="date-notice"></small>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">Confirmar Agendamento</button>
+      </form>
+
+      <div id="bookingSuccess" class="booking-success" style="display: none;">
+        <i data-lucide="check-circle" class="success-icon"></i>
+        <h3>Horário Reservado!</h3>
+        <p id="successDetails"></p>
+        <div class="success-actions">
+          <a id="whatsappConfirmLink" href="#" target="_blank" class="btn btn-primary btn-full">Enviar Comprovante no WhatsApp</a>
+          <button type="button" id="newBookingBtn" class="btn btn-outline btn-full">Fazer Novo Agendamento</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- SDKs do Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Script principal -->
   <script src="script.js"></script>
 </body>
 </html>
